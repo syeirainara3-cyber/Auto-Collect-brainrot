@@ -1,0 +1,190 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "Godmode Hub - Tsunami For Brainrots",
+   Icon = "shield",                    
+   LoadingTitle = "Godmode Hub Loading",
+   LoadingSubtitle = "Coded by: Syei Verse",
+   Theme = "Bloom",
+   ToggleUIKeybind = "K",
+   ConfigurationSaving = {
+      Enabled = true,
+      FolderName = "Godmode",
+      FileName = "TsunamiBrainrotHub"
+   },
+   KeySystem = true,
+   KeySettings = {
+      Title = "Godmode Hub",
+      Subtitle = "Godmode Key System",
+      Note = "Enter key to login",
+      FileName = "Key",
+      SaveKey = true,
+      Key = {"cicak"}
+   }
+})
+
+local BrainrotTab = Window:CreateTab("Auto Brainrot", "brain")
+
+BrainrotTab:CreateSection("🧠 Auto Farm Brainrot (Collect + Return)", false)
+
+local AutoCollectEnabled = false
+local CollectLoop = nil
+local RarityFilter = "All"
+
+local function GetAllBrainrotParts()
+    local parts = {}
+    local workspace = game:GetService("Workspace")
+    
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj.PrimaryPart then
+            local nameLower = obj.Name:lower()
+            
+            -- Deteksi yang lebih luas (termasuk brainrot baru)
+            if obj:FindFirstChild("Rarity") or obj:FindFirstChild("Tier") or
+               nameLower:find("brainrot") or nameLower:find("noobini") or nameLower:find("pipi") or 
+               nameLower:find("frulli") or nameLower:find("cakenini") or nameLower:find("penguino") or
+               nameLower:find("tim cheese") or nameLower:find("gangster") or nameLower:find("boneca") or
+               nameLower:find("technetta") or nameLower:find("magmew") or nameLower:find("anububu") or
+               nameLower:find("meta") or nameLower:find("anubis") or nameLower:find("doom") or
+               nameLower:find("infinity") or nameLower:find("celestial") then
+                
+                local rarity = "Common"
+                local rarityObj = obj:FindFirstChild("Rarity") or obj:FindFirstChild("Tier")
+                if rarityObj and typeof(rarityObj.Value) == "string" then
+                    rarity = rarityObj.Value
+                end
+                
+                table.insert(parts, {
+                    Object = obj.PrimaryPart,
+                    Rarity = rarity,
+                    Model = obj
+                })
+            end
+        end
+    end
+    return parts
+end
+
+local function CollectBrainrot(part)
+    local character = game.Players.LocalPlayer.Character
+    if not character or not character:FindFirstChild("HumanoidRootPart") then return false end
+    
+    local hrp = character.HumanoidRootPart
+    local distance = (hrp.Position - part.Position).Magnitude
+    
+    if distance > 40 then
+        hrp.CFrame = CFrame.new(part.Position + Vector3.new(0, 8, 0))
+        task.wait(0.35)
+    end
+    
+    local prompt = part:FindFirstChildWhichIsA("ProximityPrompt") or part.Parent:FindFirstChildWhichIsA("ProximityPrompt")
+    if prompt then
+        fireproximityprompt(prompt)
+    else
+        firetouchinterest(hrp, part, 0)
+        task.wait(0.1)
+        firetouchinterest(hrp, part, 1)
+    end
+    task.wait(0.4)
+    return true
+end
+
+local function ReturnToBase()
+    local character = game.Players.LocalPlayer.Character
+    if not character or not character:FindFirstChild("HumanoidRootPart") then return end
+    local hrp = character.HumanoidRootPart
+    
+    -- GANTI KOORDINAT INI SETELAH PAKAI TOMBOL PRINT
+    hrp.CFrame = CFrame.new(0, 150, 0)   -- <<< GANTI DI SINI
+    task.wait(0.7)
+end
+
+local function StartAutoCollect()
+    if CollectLoop then return end
+    CollectLoop = task.spawn(function()
+        while AutoCollectEnabled do
+            task.wait(0.75)
+            local brainrots = GetAllBrainrotParts()
+            
+            local character = game.Players.LocalPlayer.Character
+            if not character or not character:FindFirstChild("HumanoidRootPart") then continue end
+            
+            local hrp = character.HumanoidRootPart
+            
+            table.sort(brainrots, function(a, b)
+                return (hrp.Position - a.Object.Position).Magnitude < (hrp.Position - b.Object.Position).Magnitude
+            end)
+            
+            for _, br in ipairs(brainrots) do
+                if not AutoCollectEnabled then break end
+                if RarityFilter == "All" or br.Rarity == RarityFilter then
+                    pcall(function()
+                        CollectBrainrot(br.Object)
+                        ReturnToBase()
+                    end)
+                    task.wait(0.95)
+                end
+            end
+        end
+    end)
+end
+
+local function StopAutoCollect()
+    if CollectLoop then 
+        task.cancel(CollectLoop) 
+        CollectLoop = nil 
+    end
+end
+
+-- UI
+local AutoCollectToggle = BrainrotTab:CreateToggle({
+   Name = "🧠 Auto Collect Brainrot + Auto Return",
+   CurrentValue = false,
+   Callback = function(Value)
+       AutoCollectEnabled = Value
+       if Value then
+           StartAutoCollect()
+           Rayfield:Notify({Title = "Auto Brainrot", Content = "Auto Farm aktif! Pastikan koordinat base sudah diubah.", Duration = 6})
+       else
+           StopAutoCollect()
+           Rayfield:Notify({Title = "Auto Brainrot", Content = "Auto Farm dimatikan.", Duration = 3})
+       end
+   end
+})
+
+local RarityDropdown = BrainrotTab:CreateDropdown({
+   Name = "⭐ Filter Rarity",
+   Options = {"All", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Cosmic", "Secret", "Celestial", "Divine", "Infinity"},
+   CurrentOption = "All",
+   Callback = function(Option) RarityFilter = Option end
+})
+
+BrainrotTab:CreateButton({
+   Name = "✨ Collect Nearest + Return (Sekali)",
+   Callback = function()
+       local brainrots = GetAllBrainrotParts()
+       if #brainrots > 0 then
+           table.sort(brainrots, function(a, b)
+               local hrp = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+               if not hrp then return false end
+               return (hrp.Position - a.Object.Position).Magnitude < (hrp.Position - b.Object.Position).Magnitude
+           end)
+           CollectBrainrot(brainrots[1].Object)
+           ReturnToBase()
+           Rayfield:Notify({Title = "Success", Content = "Brainrot terdekat diambil & dikembalikan", Duration = 4})
+       else
+           Rayfield:Notify({Title = "Info", Content = "Tidak ada brainrot terdeteksi", Duration = 4})
+       end
+   end
+})
+
+BrainrotTab:CreateButton({
+   Name = "📍 Print Koordinat Base (F9)",
+   Callback = function()
+       local hrp = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+       if hrp then
+           print("=== KOORDINAT BASE KAMU ===")
+           print("X =", hrp.Position.X)
+           print("Y =", hrp.Position.Y)
+           print("Z =", hrp.Position.Z)
+           print(string.format("Gunakan: CFrame.new(%.2f, %.2f, %.2f)", hrp.Position.X, hrp.Position.Y
